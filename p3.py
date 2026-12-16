@@ -1,12 +1,21 @@
+from pathlib import Path
+import argparse
 
-import streamlit as st
 import cv2
-import os
+import streamlit as st
 
-def count_figures(image_path, threshold1=50, threshold2=150):
-    image = cv2.imread(image_path)
+
+IMAGE_PATH = Path(__file__).with_name("figures.png")
+
+
+def count_figures(image_path="figures.png", threshold1=50, threshold2=150):
+    """Підраховує зовнішні контури площею понад 50 пікселів."""
+    image = cv2.imread(str(image_path))
     if image is None:
-        raise FileNotFoundError("figures.png не найден")
+        raise FileNotFoundError(
+            f"Не вдалося відкрити {image_path}. Переконайтеся, що figures.png "
+            "лежить поруч із p3.py."
+        )
 
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
@@ -15,8 +24,7 @@ def count_figures(image_path, threshold1=50, threshold2=150):
     contours, _ = cv2.findContours(
         edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
-
-    contours = [c for c in contours if cv2.contourArea(c) > 50]
+    contours = [contour for contour in contours if cv2.contourArea(contour) > 50]
 
     result = image.copy()
     cv2.drawContours(result, contours, -1, (0, 255, 0), 2)
@@ -24,39 +32,72 @@ def count_figures(image_path, threshold1=50, threshold2=150):
     return len(contours), gray, blurred, edges, result
 
 
-st.set_page_config(page_title="Підрахунок фігур", layout="wide")
-st.title("🔍 Computer Vision — Підрахунок геометричних фігур")
+def run_streamlit():
+    st.set_page_config(page_title="Підрахунок фігур", layout="wide")
+    st.title("🔍 Computer Vision — підрахунок геометричних фігур")
+    st.write("Виявлення контурів за допомогою детектора Canny та OpenCV.")
 
-t1 = st.sidebar.slider("Threshold 1", 0, 255, 50)
-t2 = st.sidebar.slider("Threshold 2", 0, 255, 150)
+    threshold1 = st.sidebar.slider("Threshold 1", 0, 255, 50)
+    threshold2 = st.sidebar.slider("Threshold 2", 0, 255, 150)
 
-if os.path.exists("figures.png"):
-    count, gray, blurred, edges, result = count_figures(
-        "figures.png", t1, t2
-    )
+    try:
+        count, gray, blurred, edges, result = count_figures(
+            IMAGE_PATH, threshold1, threshold2
+        )
+    except FileNotFoundError as error:
+        st.error(str(error))
+        st.stop()
 
     st.metric("Кількість знайдених фігур", count)
 
-    tab1, tab2 = st.tabs(["Результат", "Етапи обробки"])
+    tab_result, tab_steps = st.tabs(["Результат", "Етапи обробки"])
 
-    with tab1:
+    with tab_result:
+        original = cv2.imread(str(IMAGE_PATH))
         col1, col2 = st.columns(2)
-        col1.image(cv2.cvtColor(cv2.imread("figures.png"), cv2.COLOR_BGR2RGB),
-                   caption="Оригінал")
-        col2.image(cv2.cvtColor(result, cv2.COLOR_BGR2RGB),
-                   caption="Знайдені контури")
+        col1.image(
+            cv2.cvtColor(original, cv2.COLOR_BGR2RGB),
+            caption="Оригінальне зображення",
+            use_container_width=True,
+        )
+        col2.image(
+            cv2.cvtColor(result, cv2.COLOR_BGR2RGB),
+            caption="Знайдені зовнішні контури",
+            use_container_width=True,
+        )
 
-    with tab2:
+    with tab_steps:
         cols = st.columns(4)
         stages = [
             ("Відтінки сірого", gray),
             ("Розмиття Гауса", blurred),
             ("Межі Canny", edges),
-            ("Контури", cv2.cvtColor(result, cv2.COLOR_BGR2RGB))
+            ("Виділені контури", cv2.cvtColor(result, cv2.COLOR_BGR2RGB)),
         ]
-
-        for col, (name, img) in zip(cols, stages):
+        for col, (name, stage_image) in zip(cols, stages):
             col.write(name)
-            col.image(img)
-else:
-    st.error("Завантажте файл figures.png")
+            col.image(stage_image, use_container_width=True)
+
+
+def run_terminal():
+    parser = argparse.ArgumentParser(description="Підрахунок геометричних фігур")
+    parser.add_argument("--image", default=str(IMAGE_PATH), help="Шлях до figures.png")
+    parser.add_argument("--threshold1", type=int, default=50)
+    parser.add_argument("--threshold2", type=int, default=150)
+    args = parser.parse_args()
+
+    count, _, _, _, result = count_figures(
+        args.image, args.threshold1, args.threshold2
+    )
+    print(f"Кількість знайдених фігур: {count}")
+    output_path = Path("result.png")
+    cv2.imwrite(str(output_path), result)
+    print(f"Зображення з контурами збережено: {output_path.resolve()}")
+
+
+if __name__ == "__main__":
+    # Під час запуску через Streamlit (у тому числі Stlite) runtime вже активний.
+    if st.runtime.exists():
+        run_streamlit()
+    else:
+        run_terminal()
