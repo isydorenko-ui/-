@@ -1,24 +1,43 @@
+
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Computer Vision - Figure Counter</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.76.0/build/stlite.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computer Vision — Підрахунок фігур</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/mountable@0.76.0/build/stlite.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+        }
+        #root {
+            min-height: 100vh;
+        }
+    </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="module">
-import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/mountable@0.76.0/build/stlite.js";
+    <div id="root"></div>
 
-mount({
-  requirements: ["opencv-python"],
-  entrypoint: "p3.py",
-  files: {
-    "p3.py": {url: "./p3.py"},
-    "figures.png": {url: "./figures.png"}
-  }
-}, document.getElementById("root"));
-</script>
+    <script type="module">
+        import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/mountable@0.76.0/build/stlite.js";
+
+        mount(
+            {
+                requirements: ["opencv-python"],
+                entrypoint: "p3.py",
+                files: {
+                    "p3.py": {
+                        url: "./p3.py"
+                    },
+                    "figures.png": {
+                        url: "./figures.png"
+                    }
+                }
+            },
+            document.getElementById("root")
+        );
+    </script>
 </body>
 </html>
